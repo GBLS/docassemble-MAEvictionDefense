@@ -1,3 +1,7 @@
+# Leave optional checkboxes at their interview defaults unless a scenario changes them.
+# ALKiln v5 reads aria-checked on labels; current native checkbox labels omit it,
+# so repeating an existing default in a story table can toggle the wrong answer.
+
 Feature: MADE tests
 
 Since the tests are so long and many scenarios don't conflict, some have been combined.
@@ -31,7 +35,7 @@ Scenario: User's court date has passed
 Scenario: User has a "fault" case with NO court date
   Given I start the interview at "eviction"
   And the max seconds for each step is 200
-  Then I get to the question id "signature" with this data:
+  Then I get to the question id "case postponed" with this data:
     | var | value | trigger |
     | person_answering | tenant |  |
     | how_to_answer | continue |  |
@@ -57,6 +61,10 @@ Scenario: User has a "fault" case with NO court date
     | landlord.has_attorney | False |  |
     | case.entry_date | today - 10 |  |
     | case.hearing_date_assigned | False |  |
+  Then I should see the phrase "Your first court-event date is not known yet"
+  And I tap the "#daquestion button[type='submit'][value='0']" element
+  Then I get to the question id "signature" with this data:
+    | var | value | trigger |
     | eviction_all_reasons['fault'] | True |  |
     | fault_basis['overcrowding'] | True |  |
     | fault.did_not_occur | True |  |
@@ -79,6 +87,7 @@ Scenario: User has a "fault" case with NO court date
     | summons_includes_all_tenants | True |  |
     | summons_includes_correct_address | True |  |
     | post_ntq_waiver['None'] | True |  |
+    | show_defense_summary | continue |  |
     | retaliation.is_retaliated | False |  |
     | tenant.is_discriminated | False |  |
     | claim_jurytrial | False |  |
@@ -140,7 +149,6 @@ Scenario: User has a public housing voucher with a court date
     | ntq_includes_tenant_name | True |  |
     | ntq_includes_all_tenants | True |  |
     | ntq_includes_correct_address | True |  |
-    | dont_owe_rent | True |  |
     | behind_in_rent | True |  |
     | initial_defense.avoidance_of_forfeiture | True |  |
     | paid_rent_owed | True |  |
@@ -154,6 +162,7 @@ Scenario: User has a public housing voucher with a court date
     | summons_includes_correct_address | True |  |
     | post_ntq_waiver['None'] | True |  |
     | subsidized_housing.pha_pays_rent | True |  |
+    | show_defense_summary | continue |  |
     | subsidized_housing.no_proper_termination | True |  |
     | subsidized_housing.no_just_cause | True |  |
     | subsidized_housing.no_ntq_to_agency | False |  |
@@ -225,7 +234,6 @@ Scenario: User fell behind because of RAFT delay
     | ntq_includes_tenant_name | True |  |
     | ntq_includes_all_tenants | True |  |
     | ntq_includes_correct_address | True |  |
-    | dont_owe_rent | True |  |
     | behind_in_rent | True |  |
     | initial_defense.avoidance_of_forfeiture | True |  |
     | paid_rent_owed | True |  |
@@ -239,6 +247,7 @@ Scenario: User fell behind because of RAFT delay
     | summons_includes_all_tenants | True |  |
     | summons_includes_correct_address | True |  |
     | post_ntq_waiver['None'] | True |  |
+    | show_defense_summary | continue |  |
     | bad_conditions.conditions['None'] | True |  |
     | retaliation.is_retaliated | False |  |
     | tenant.is_discriminated | True |  |
