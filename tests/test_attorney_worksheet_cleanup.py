@@ -10,7 +10,7 @@ from docxtpl import DocxTemplate
 from jinja2 import Environment, StrictUndefined
 from mako.template import Template
 
-from test_attorney_fast_path import DATA, blocks, browser_expression, field, field_name, worksheet
+from tests.test_attorney_fast_path import DATA, blocks, browser_expression, field, field_name, worksheet
 
 
 @pytest.mark.parametrize("variable", ["tenants_attorney.bbo", "tenants_attorney.email"])

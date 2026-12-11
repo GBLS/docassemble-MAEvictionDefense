@@ -7,8 +7,8 @@ from mako.template import Template
 
 from docassemble.MAEvictionDefense.attorney import optional_rent_amount, valid_optional_rent_amount
 
-from test_attorney_fast_path import blocks, browser_expression, field, lookup_scope, rule, worksheet
-from test_attorney_hidden_branches import render_answer_section
+from tests.test_attorney_fast_path import blocks, browser_expression, field, lookup_scope, rule, worksheet
+from tests.test_attorney_hidden_branches import render_answer_section
 
 
 def test_worksheet_rent_share_is_optional():
