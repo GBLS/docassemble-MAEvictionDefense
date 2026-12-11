@@ -110,11 +110,9 @@ fields:
     js show if: |-
       (val("representation_type") === "entering_appearance")
   - Tenant attorney BBO number: tenants_attorney.bbo
-    required: false
     js show if: |-
       (val("representation_type") === "entering_appearance")
   - Tenant attorney email address: tenants_attorney.email
-    required: false
     js show if: |-
       (val("representation_type") === "entering_appearance")
     datatype: email
@@ -259,7 +257,7 @@ fields:
       <h2 id="worksheet-landlord" class="worksheet-heading" tabindex="-1">Landlord</h2>
 
       [Back to sections](#worksheet-menu)
-  - note: '### Plaintiff and counsel'
+  - note: '### Plaintiff'
   - Plaintiff name: landlord.name.text
   - Plaintiff type: landlord.organization_type
     datatype: radio
@@ -282,48 +280,18 @@ fields:
     datatype: yesno
     js show if: |-
       (val("landlord.is_new")) && ((val("new_landlord_reason") === "My landlord sold the building"))
-  - Plaintiff street address: landlord.address.address
-    address autocomplete: true
-  - Plaintiff suite or unit: landlord.address.unit
-    required: false
-  - Plaintiff city: landlord.address.city
-  - Plaintiff state: landlord.address.state
-    default: MA
-  - Plaintiff ZIP code: landlord.address.zip
   - Plaintiff has counsel: landlord.has_attorney
     datatype: yesnoradio
     default: false
-  - Plaintiff attorney name: landlords_attorney.name.text
-    js show if: |-
-      (val("landlord.has_attorney"))
-  - Plaintiff attorney street address: landlords_attorney.address.address
-    required: false
-    js show if: |-
-      (val("landlord.has_attorney"))
-  - Plaintiff attorney suite or unit: landlords_attorney.address.unit
-    required: false
-    js show if: |-
-      (val("landlord.has_attorney"))
-  - Plaintiff attorney city: landlords_attorney.address.city
-    required: false
-    js show if: |-
-      (val("landlord.has_attorney"))
-  - Plaintiff attorney state: landlords_attorney.address.state
-    required: false
-    js show if: |-
-      (val("landlord.has_attorney"))
-  - Plaintiff attorney ZIP code: landlords_attorney.address.zip
-    required: false
-    js show if: |-
-      (val("landlord.has_attorney"))
+  - note: Mailing details will be requested separately if needed for a notice of transfer.
   - note: |
       <h2 id="worksheet-case" class="worksheet-heading" tabindex="-1">Court case</h2>
 
       [Back to sections](#worksheet-menu)
       [NEWLINE]
-  - LegalServer case number (GBLS clinics only): ls_case_id
+  - Docket number: case.docket_number
     required: false
-    help: The internal GBLS case number, such as 26-123456.
+    help: The court's case number from the summons and complaint. Leave blank if it has not been assigned. This is separate from the internal LegalServer case number.
   - Court name: court
     datatype: object
     choices: macourts
@@ -453,8 +421,14 @@ fields:
   - Occupancy in exchange for services; no rent: is_pca
     datatype: yesno
   - Tenant rent share: facts.tenant_rent_share
-    datatype: currency
-    step: 1
+    # Currency fields turn blank input into zero before validation runs.
+    datatype: text
+    required: false
+    hint: Amount in dollars
+    help: Leave blank if unknown. The Answer will omit the rent amount.
+    validate: valid_optional_rent_amount
+    validation messages:
+      default: Enter a valid rent amount in dollars, or leave blank.
     js show if: |-
       ((!val("is_pca")))
   - Rent frequency: facts.tenant_rent_frequency
@@ -512,42 +486,44 @@ fields:
       - Notice "until the end of the next rental period" or similar: rental_period
       - Tenant never got a Notice to Quit: no_ntq
       - Unknown: thirty_day
+    js show if: |-
+      !val("eviction_all_reasons['nontq']")
   - Rent unpaid when 14-day notice received: behind_in_rent
     datatype: yesnoradio
     js show if: |-
-      val("notice_type") === "fourteen_day"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") === "fourteen_day"
     default: true
   - Rent amount in notice was never agreed: refused_rent_increase
     datatype: yesno
     js show if: |-
-      val("notice_type") === "fourteen_day"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") === "fourteen_day"
   - Notice names tenant: ntq_includes_tenant_name
     datatype: yesnoradio
     default: true
     js show if: |-
-      val("notice_type") !== "no_ntq"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq"
   - Notice names all lease signatories: ntq_includes_all_tenants
     datatype: yesnoradio
     default: true
     js show if: |-
-      val("notice_type") !== "no_ntq"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq"
   - Notice has correct premises address: ntq_includes_correct_address
     datatype: yesnoradio
     default: true
     js show if: |-
-      val("notice_type") !== "no_ntq"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq"
   - Lease requires 30-day notice for nonpayment: lease_requires_30_day_notice
     datatype: yesno
     js show if: |-
-      val("notice_type") !== "no_ntq"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq"
   - Notice omits required language: ntq_leaves_off_required_language
     datatype: yesno
     js show if: |-
-      val("notice_type") !== "no_ntq"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq"
   - Notice to quit received: date_received_ntq
     datatype: date
     js show if: |-
-      val("notice_type") !== "no_ntq"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq"
   - Summons served: date_received_summons
     datatype: date
   - Summons served in hand on tenant or adult household member: summons_in_hand
@@ -583,11 +559,11 @@ fields:
       - Rent paid after notice: rent
       - New lease signed, excluding subsidy recertification: lease
     js show if: |-
-      val("notice_type") !== "no_ntq"
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq"
   - Notice reserves acceptance for use and occupancy only: ntq_contains_reservation
     datatype: yesnoradio
     js show if: |-
-      val("notice_type") !== "no_ntq" && val("post_ntq_waiver['rent']")
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq" && val("post_ntq_waiver['rent']")
     default: true
   - note: '### Subsidized housing'
     js show if: |-
@@ -879,7 +855,7 @@ fields:
   - First notice to quit in preceding 12 months: no_ntq_in_12_months
     datatype: yesno
     js show if: |-
-      (((val("eviction_all_reasons['fault']") ? "fault" : val("eviction_all_reasons['nonpayment']") ? "nonpayment" : val("eviction_all_reasons['nofault']") ? "nofault" : val("eviction_all_reasons['nontq']") ? "nontq" : "unsure") === "nonpayment"))
+      !val("eviction_all_reasons['nontq']") && val("notice_type") !== "no_ntq" && (((val("eviction_all_reasons['fault']") ? "fault" : val("eviction_all_reasons['nonpayment']") ? "nonpayment" : val("eviction_all_reasons['nofault']") ? "nofault" : val("eviction_all_reasons['nontq']") ? "nontq" : "unsure") === "nonpayment"))
   - Payment or tender date: cure_date
     datatype: date
     js show if: |-
@@ -923,6 +899,7 @@ fields:
       ((val("eviction_all_reasons['fault']") || val("eviction_all_reasons['nonpayment']") || val("eviction_all_reasons['nofault']") || val("eviction_all_reasons['nontq']") || val("eviction_all_reasons['unsure']")) && (!val("eviction_all_reasons['fault']") || val("eviction_all_reasons['nonpayment']")))
   - Tenant pays utilities: claims.utilities
     datatype: yesno
+    help: Paying utilities is not by itself a defense. Select this to review charges without a written agreement, charges for common areas or other units, and water-billing violations.
     js show if: |-
       (((val("eviction_all_reasons['fault']") || val("eviction_all_reasons['nonpayment']") || val("eviction_all_reasons['nofault']") || val("eviction_all_reasons['nontq']") || val("eviction_all_reasons['unsure']")) && (!val("eviction_all_reasons['fault']") || val("eviction_all_reasons['nonpayment']"))))
   - Lockout: bqe.locked_out
@@ -1145,6 +1122,12 @@ reconsider: attorney_worksheet_ready
 validation code: |
   # Recompute from the submitted facts, never from pre-submit values.
   undefine(*ATTORNEY_DERIVED_ANSWERS)
+  facts.tenant_rent_share = optional_rent_amount(showifdef('facts.tenant_rent_share', None))
+  # Either no-notice selection means there is no receipt date to collect.
+  if showifdef("eviction_all_reasons['nontq']", False):
+    notice_type = 'no_ntq'
+  if showifdef('notice_type') == 'no_ntq':
+    date_received_ntq = None
   edit_contact_info = False
   if "housing court" in court.name.lower():
     transfer_to_housing_court = False

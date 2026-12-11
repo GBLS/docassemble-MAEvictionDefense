@@ -31,30 +31,32 @@ def test_service_labels_do_not_gather_hidden_counsel(has_counsel):
     scope = {
         "landlord": SimpleNamespace(has_attorney=has_counsel),
         "landlords_attorney": "Jordan Example" if has_counsel else UnansweredCounsel(),
+        "showifdef": lambda name: "Jordan Example" if has_counsel else "",
     }
     # Docassemble evaluates choice labels even when their field is hidden.
     labels = [Template(label).render(**scope) for choice in recipient["choices"] for label in choice]
     assert ("Jordan Example" in " ".join(labels)) is has_counsel
 
 
-def render_answer_section(opening, context, start=None):
+def render_answer_section(opening, context, start=None, end=None):
     """Render an actual balanced paragraph block, retaining docxtpl's processing."""
     paragraphs = Document(DATA / "templates/SummaryProcessAnswer.docx").paragraphs
     if start is None:
         start = next(i for i, p in enumerate(paragraphs) if opening in p.text)
     document = Document()
     depth = 0
-    for paragraph in paragraphs[start:]:
+    for paragraph in paragraphs[start:end]:
         text = paragraph.text.strip()
         if text.startswith(("{%p if ", "{%p for ")):
             depth += 1
         elif text in ("{%p endif %}", "{%p endfor %}"):
             depth -= 1
         document.element.body.insert(-1, deepcopy(paragraph._p))
-        if depth == 0:
+        if end is None and depth == 0:
             break
     else:
-        pytest.fail("Unbalanced Answer template section")
+        if end is None:
+            pytest.fail("Unbalanced Answer template section")
     source = BytesIO()
     document.save(source)
     source.seek(0)
@@ -73,6 +75,63 @@ class Violations(list):
 
     def true_values(self):
         return self
+
+
+@pytest.mark.parametrize("selection,expected", [
+    ("empty", None),
+    ("vendor", "Department of Transitional Assistance"),
+    ("repairs", "repair and deduct statute"),
+    ("water", "pay for water"),
+    ("custom", "TEST CUSTOM DEFENSE"),
+    ("state_condo", "STATE VIOLATION"),
+    ("local_condo", "LOCAL VIOLATION"),
+    ("small_building_state_only", None),
+    ("saved_condo_inactive", None),
+    ("ordinance", "TEST LOCAL ORDINANCE"),
+    ("inactive_ordinance", None),
+    ("foreclosure", "Foreclosure-related defenses/counterclaims"),
+    ("public_housing", None),
+])
+def test_other_defenses_heading_requires_rendered_section_content(selection, expected):
+    context = {
+        "facts": SimpleNamespace(tenant_has_subsidy=selection == "public_housing"),
+        "subsidy_type": "public housing",
+        "is_condo_conversion": selection in ("state_condo", "local_condo", "small_building_state_only", "public_housing"),
+        "more_than_3_units": selection != "small_building_state_only",
+        "postforeclosure": SimpleNamespace(is_foreclosed=selection in ("foreclosure", "public_housing"),
+            failure_to_comply=False, unfair_loan_mod=False, unfair_notices=False,
+            unfair_loan_based_on_income=False),
+        "has_city_specific_occupancy_ordinance": selection in ("ordinance", "inactive_ordinance"),
+        "occupancy_ordinance_applies": selection == "ordinance",
+        "occupancy_ordinance_use_as_defense": True, "plead_counterclaims": True,
+        "occupancy_ordinance_use_as_counterclaim": False,
+        "premises_city": "Test City", "local_occupancy_ordinance_name": "TEST LOCAL ORDINANCE",
+        "local_occupancy_ordinance_requirement": "",
+        "occupancy_ordinance_defense_selected": False,
+        "eviction_reason": "nofault",
+        "initial_defense": SimpleNamespace(custom_other="TEST CUSTOM DEFENSE" if selection == "custom" else ""),
+    }
+    if selection in ("state_condo", "small_building_state_only", "saved_condo_inactive", "public_housing"):
+        context["condo_violations"] = Violations(["STATE VIOLATION"])
+    if selection == "local_condo":
+        context["condo_local_violations"] = Violations(["LOCAL VIOLATION"])
+    optional = {
+        "other.vendor_payments": selection == "vendor",
+        "other.repair_and_deduct_statute": selection == "repairs",
+        "other.water_violation": selection == "water",
+        "initial_defense.custom_other": context["initial_defense"].custom_other,
+    }
+    context["showifdef"] = lambda name: optional.get(name, "")
+    paragraphs = Document(DATA / "templates/SummaryProcessAnswer.docx").paragraphs
+    heading = next(i for i, p in enumerate(paragraphs) if p.text == "Other Defenses & Counterclaims")
+    # Render the actual conditional section, not a second copy of its predicate.
+    following_section = next(i for i, p in enumerate(paragraphs) if p.text.strip() == "Evictions after Foreclosure")
+    text = render_answer_section("", context, start=heading - 1, end=following_section - 2)
+    assert ("Other Defenses & Counterclaims" in text) is (expected is not None)
+    if expected:
+        assert expected in text
+    else:
+        assert not text.strip()
 
 
 @pytest.mark.parametrize("saved_state", [None, Violations(["STATE VIOLATION"])])
@@ -192,7 +251,7 @@ def test_fresh_no_fault_answer_renders_without_nonpayment_or_fault_answers(is_di
         except (NameError, AttributeError, KeyError):
             return False
     context["defined"] = defined
-    context["showifdef"] = lambda name: eval(name, {}, context) if defined(name) else ""
+    context["showifdef"] = lambda name, default="": eval(name, {}, context) if defined(name) else default
     # Caption/signature subtemplates have their own tests; isolate the full
     # Answer's dependencies from the shared document-composition runtime.
     context["include_docx_template"] = lambda *args, **kwargs: ""

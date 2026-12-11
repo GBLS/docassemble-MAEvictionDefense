@@ -1,5 +1,28 @@
 # Attorney workflow live regression checks
 
+## December 8, 2026 worksheet cleanup follow-up
+
+Issues #383–385 and #389–391 have local regression coverage in
+`test_attorney_worksheet_cleanup.py`. Before marking live verification complete:
+
+- Enter an appearance: confirm BBO and email are required. Switch to ghostwriting
+  and confirm both fields hide without blocking submission.
+- Finish ordinary Housing Court cases with plaintiff counsel Yes and No, without
+  supplying plaintiff or counsel addresses/names. Check service recipient wording,
+  cover letter, next steps, and downloads for extra questions or empty punctuation.
+- Transfer a District Court case, with and without plaintiff counsel. Confirm the
+  transfer notice collects and prints the actual appropriate recipient address.
+- Enter, leave blank, and edit a docket number. Confirm the Answer, discovery,
+  applicable motions, and transfer notice display the new value after regeneration.
+- Compare ordinary entry with `clinic=gbls`: the LegalServer number should only be
+  requested by the existing clinic flow, separately from the court docket number.
+- Review utility help and confirm the distinct no-written-agreement, common-area,
+  and water-billing choices still appear when relevant.
+
+Local evidence and remaining layout limitations are recorded in the ignored
+`ENV/worksheet-cleanup-2026-12-08/tracking.txt`. Local checks do not establish a
+live interview pass or PDF pagination.
+
 These checks require the updated package on a development docassemble server.
 Local Python and DOM checks do not establish that server sessions or exported
 documents work. Record the installed revision, interview URL, date, and result
@@ -183,3 +206,14 @@ on PATH. The JavaScript component checks can also be run with
 `node tests/attorney_worksheet.cjs` when Playwright and Chrome are available.
 Those DOM checks use a small jQuery event bridge and do not replace live
 docassemble validation or save/resume testing.
+
+## Optional rent and no notice (#387/#388)
+
+On the attorney worksheet, leave Tenant rent share blank and continue. The Answer
+and intake summary should omit the unknown rent, while an explicitly entered $0
+must still appear. Check both ways to report no notice: the eviction-grounds
+checkbox and the notice-type dropdown. Neither should require a receipt date or
+details about the missing notice. Revisit a saved worksheet with a receipt date,
+select no notice, and save: the old date should clear. Switching back to a received
+notice should restore the required date. Include nonpayment plus no notice when
+checking that shared defense calculations do not ask for the missing date.

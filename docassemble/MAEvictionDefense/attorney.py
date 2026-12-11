@@ -4,6 +4,27 @@ Keep the factual answers and explicit pleading choices. Discovery has its own
 merge step so that refreshing recommendations cannot erase reviewed selections.
 """
 
+import math
+
+
+def optional_rent_amount(value):
+    """Preserve unknown rent instead of docassemble currency's blank-to-zero."""
+    if value is None or str(value).strip() == "":
+        return None
+    amount = float(str(value).strip().replace(",", ""))
+    if not math.isfinite(amount):
+        raise ValueError("Rent must be a finite number")
+    return amount
+
+
+def valid_optional_rent_amount(value):
+    try:
+        optional_rent_amount(value)
+    except (ValueError, TypeError):
+        return False
+    return True
+
+
 ATTORNEY_DERIVED_ANSWERS = (
     "all_answer_variables", "attorney_answer_variables", "common_answer_variables",
     "prepared_with_aoc", "case_title", "defendants_name", "eviction_address",

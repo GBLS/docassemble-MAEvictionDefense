@@ -377,7 +377,7 @@ comment: |
 sets: 
   - initial_defense.premature_commencement
 code: |
-  if eviction_all_reasons == 'nontq' or notice_type == 'no_ntq':
+  if eviction_reason == 'nontq' or notice_type == 'no_ntq':
     initial_defense.premature_commencement = not (tenant_type == 'renter' and tenancy_type =='lease' and lease_type == 'fixed_term' and lease_end_date < date_received_summons)
     premature_commencement_test = 'No notice required for fixed term lease but is for all other tenancy types'
   else:
@@ -415,7 +415,7 @@ code: |
     else:
       initial_defense.cure = False
   else:
-    if no_ntq_in_12_months and paid_rent_owed and cure_date <= date_received_ntq.plus(days=10):
+    if notice_type != 'no_ntq' and no_ntq_in_12_months and paid_rent_owed and cure_date <= date_received_ntq.plus(days=10):
       initial_defense.cure = True
     else:
       initial_defense.cure = False
@@ -430,7 +430,7 @@ code: |
     initial_defense.no_standing = False
 ---
 code: |
-  if eviction_reason == 'nontq': 
+  if eviction_reason == 'nontq' or notice_type == 'no_ntq':
     initial_defense.no_ntq = True
   else:
     initial_defense.no_ntq = False
@@ -617,10 +617,10 @@ code: |
   time_to_do_intake = True
 ---
 comment: |
-  TODO: CHECK THIS LOGIC
+  No receipt date exists when no notice was received.
 code: |
   if (eviction_reason == 'nontq') or (notice_type == 'no_ntq'):
-    date_received_ntq = date_received_summons
+    date_received_ntq = None
 ---
 comment: |
   COVID-19 defenses and discovery -- always set to True for now

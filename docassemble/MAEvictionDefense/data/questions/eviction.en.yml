@@ -684,7 +684,7 @@ fields:
     input type: radio
     # Choice labels render even when the recipient field is hidden.
     choices:
-      - The landlord's attorney${ ', ' + str(landlords_attorney) if landlord.has_attorney else '' }: attorney
+      - The landlord's attorney${ ', ' + showifdef('landlords_attorney.name.text') if landlord.has_attorney and showifdef('landlords_attorney.name.text') else '' }: attorney
       - The landlord, ${ landlord }: landlord
     default: attorney
     show if:
@@ -722,9 +722,9 @@ subquestion: |
     Download and print three copies of the :file-pdf: PDF below. We created ${nice_number(num_downloads)} forms, combined into one PDF: ${comma_and_list(download_titles)}.
   </li>
   <li> 
-    Deliver one copy to your
-     ${("landlord's attorney, " + landlords_attorney.name.text) if landlord.has_attorney else ('landlord, ' + landlord.name.text) }, 
-     at ${landlords_attorney.address.on_one_line() if landlord.has_attorney else 'their address' }, 
+    Deliver one copy to
+     ${ service_recipient_description },
+     at ${landlords_attorney.address.on_one_line() if landlord.has_attorney and defined('landlords_attorney.address.address') and landlords_attorney.address.address else 'their address' },
      % if case.answer_deadline_known:
      no later than ${format_date(case.answer_date)}. This is 3 court business
      days before the first-tier event date you entered.
@@ -2564,7 +2564,7 @@ content: |
   To protect your right to information for your case,
   you need to send a "motion to compel discovery" to
   % if landlord.has_attorney:
-    ${landlords_attorney.name}.
+    ${ service_recipient_description }.
   % else:
     ${landlord.name}.
   % endif
@@ -3124,7 +3124,7 @@ content: |
 
   ${landlord} 
   % if landlord.has_attorney:
-  is represented by ${landlords_attorney}.
+  is represented by an attorney${ ', ' + showifdef('landlords_attorney.name.text') if showifdef('landlords_attorney.name.text') else '' }.
   % else:
   does not have an attorney.
   % endif
@@ -3160,9 +3160,13 @@ content: |
 
   #### Case facts
   Type of notice: ${notice_type}  
+  % if notice_type != 'no_ntq' and showifdef('date_received_ntq', None):
   Date of Notice to Quit: ${date_received_ntq}  
+  % endif
 
-  Tenant's rent amount: ${currency(showifdef('facts.tenant_rent_share',0))}  
+  % if showifdef('facts.tenant_rent_share', None) not in (None, ''):
+  Tenant's rent amount: ${currency(facts.tenant_rent_share)}
+  % endif
   %if facts.tenant_has_subsidy:
   Contract rent: ${currency(showifdef('facts.tenant_contract_rent',0))}  
   %endif

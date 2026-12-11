@@ -62,7 +62,7 @@ Scenario: User has a "fault" case with NO court date
     | case.entry_date | today - 10 |  |
     | case.hearing_date_assigned | False |  |
   Then I should see the phrase "Your first court-event date is not known yet"
-  And I tap the "#daquestion button[type='submit'][value='0']" element
+  And I tap to continue
   Then I get to the question id "signature" with this data:
     | var | value | trigger |
     | eviction_all_reasons['fault'] | True |  |
@@ -282,6 +282,7 @@ Scenario Outline: Attorney completes the no-fault worksheet with <representation
     | tenants_attorney.name.first | Morgan |  |
     | tenants_attorney.name.last | Example |  |
     | tenants_attorney.bbo | 123456 |  |
+    | tenants_attorney.email | morgan@example.com |  |
     | tenants_attorney.phone_number | 202-555-0100 |  |
     | tenants_attorney.office | Example Legal Services |  |
     | tenants_attorney.address.address | 123 Example Street |  |
@@ -303,16 +304,7 @@ Scenario Outline: Attorney completes the no-fault worksheet with <representation
     | survey_user | False |  |
     | landlord.name.text | Example Housing LLC |  |
     | landlord.organization_type | corporate |  |
-    | landlord.address.address | 456 Example Street |  |
-    | landlord.address.city | Boston |  |
-    | landlord.address.state | MA |  |
-    | landlord.address.zip | 02118 |  |
     | landlord.has_attorney | <plaintiff_has_counsel> |  |
-    | landlords_attorney.name.text | Jordan Example |  |
-    | landlords_attorney.address.address | 789 Example Street |  |
-    | landlords_attorney.address.city | Boston |  |
-    | landlords_attorney.address.state | MA |  |
-    | landlords_attorney.address.zip | 02118 |  |
     | court | macourts[31] |  |
     | transfer_to_housing_court | False |  |
     | case.entry_date | today - 10 |  |

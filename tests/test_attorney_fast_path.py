@@ -17,6 +17,7 @@ from docassemble.MAEvictionDefense.attorney import (
     ATTORNEY_DERIVED_ANSWERS,
     checkbox_none_selected,
     discovery_checked_value,
+    optional_rent_amount,
 )
 
 
@@ -194,7 +195,8 @@ def test_refresh_clears_calculations_without_deleting_facts_or_explicit_choices(
             invalidated = []
             scope = {
                 "ATTORNEY_DERIVED_ANSWERS": ATTORNEY_DERIVED_ANSWERS,
-                "showifdef": lambda *args: False, "court": SimpleNamespace(name="Boston Housing Court"),
+                "optional_rent_amount": optional_rent_amount,
+                "showifdef": lambda name, default="": default, "court": SimpleNamespace(name="Boston Housing Court"),
                 "bad_conditions": SimpleNamespace(), "retaliation": SimpleNamespace(is_retaliated=False),
                 "tenant": SimpleNamespace(is_discriminated=False, is_nonnativespeaker=False, address=SimpleNamespace(city="Boston")), "discrimination": SimpleNamespace(),
                 "facts": SimpleNamespace(tenant_has_subsidy=False, tenant_address_is_eviction_address=True),
