@@ -5,6 +5,27 @@ merge step so that refreshing recommendations cannot erase reviewed selections.
 """
 
 import math
+import re
+
+
+def custom_discovery_requests(text):
+    """One request per blank-line-separated paragraph; retain internal newlines."""
+    return [item.strip() for item in re.split(r"\n\s*\n", (text or "").replace("\r\n", "\n")) if item.strip()]
+
+
+def save_custom_discovery(requests, contents):
+    """Replace the existing ordered custom list, including intentional removal."""
+    requests.elements.clear()
+    for content in contents:
+        requests.appendObject(content=content)
+    requests.there_are_any = bool(contents)
+    requests.there_is_another = False
+    requests.gathered = True
+
+
+def custom_discovery_text(requests):
+    """Prepare saved custom requests for editing without gathering new items."""
+    return "\n\n".join(item.content for item in requests.elements)
 
 
 def optional_rent_amount(value):
@@ -27,7 +48,7 @@ def valid_optional_rent_amount(value):
 
 ATTORNEY_DERIVED_ANSWERS = (
     "all_answer_variables", "attorney_answer_variables", "common_answer_variables",
-    "prepared_with_aoc", "case_title", "defendants_name", "eviction_address",
+    "prepared_with_aoc", "include_late_answer_motion", "case_title", "defendants_name", "eviction_address",
     "premises_address", "premises_street", "premises_city",
     "city_specific_occupancy_ordinance", "has_city_specific_occupancy_ordinance",
     "local_occupancy_ordinance_name", "local_occupancy_ordinance_requirement",

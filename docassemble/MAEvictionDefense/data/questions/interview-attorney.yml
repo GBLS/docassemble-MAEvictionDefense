@@ -24,6 +24,11 @@ code: |
     redirect_to_uptocode
   attorney_intake_complete
   prepared_with_aoc
+  # Compute from the refreshed shared calendar after every worksheet save.
+  # A manual request can add the motion, but cannot turn off an overdue motion.
+  include_late_answer_motion = showifdef('attorney_request_late_motion', False) or (
+    case.answer_deadline_known and late_answer_motion_needed(today(), case.answer_date, case.first_event)
+  )
   common_answer_variables
   attorney_answer_variables = True
 ---
@@ -314,9 +319,9 @@ fields:
     js show if: |-
       val("court") && !${ json.dumps([x.instanceName for x in macourts if "housing court" in x.name.lower()]) }.includes(val("court")) && val("transfer_to_housing_court")
     help: Select the Housing Court to receive the case.
-  - Include motion to file late Answer and discovery: include_late_answer_motion
+  - Include a late Answer and discovery motion even if not automatically required: attorney_request_late_motion
     datatype: yesno
-    help: The shared date checks will also review whether a late Answer motion is needed.
+    help: A late Answer and discovery motion is included automatically when today's date is after the Answer deadline and on or before the first-tier event. Check this box to include one in other circumstances, such as an unknown event date.
   - Grounds stated by landlord: eviction_all_reasons
     datatype: checkboxes
     none of the above: false

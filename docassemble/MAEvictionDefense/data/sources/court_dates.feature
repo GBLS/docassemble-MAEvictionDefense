@@ -334,8 +334,10 @@ Scenario Outline: Attorney completes the no-fault worksheet with <representation
     | initial_defense.custom_other | TEST ONLY - custom defense check. |  |
     | needs_time_because | TEST ONLY - additional time to move requested. |  |
     | claim_jurytrial | True |  |
+  When I set the var "custom_interrogatories" to "TEST ONLY - Describe the dates and witnesses for the alleged lease violation."
   When I tap to continue
   Then the question id should be "document requests"
+  When I set the var "custom_document_requests" to "TEST ONLY - Produce the lease and all amendments."
   When I tap to continue
   Then the question id should be "signature"
   When I set the var "signature_choice" to "paper"

@@ -85,7 +85,14 @@ code: |
                         'datatype': 'yesno'})
       if person_answering == 'attorney' and attorney_workflow == 'fast':
         ints_fields[-1]['help'] = word('Recommended from the current facts.') if ints[key].recommended else word('Optional request; not recommended from the current facts.')
-                        
+  if person_answering == 'attorney':
+    ints_fields.append({
+      'label': 'Custom interrogatories', 'field': 'custom_interrogatories',
+      'datatype': 'area', 'required': False,
+      'default': custom_discovery_text(other_ints),
+      'help': 'Enter the complete wording of each additional question. Separate requests with a blank line. Custom questions count toward the 30-question limit. Leave blank to remove previously entered custom questions.',
+    })
+
   drq_fields = []
 
   for category in discovery_categories:
@@ -97,6 +104,14 @@ code: |
                         'datatype': 'yesno'})
       if person_answering == 'attorney' and attorney_workflow == 'fast':
         drq_fields[-1]['help'] = word('Recommended from the current facts.') if drq[key].recommended else word('Optional request; not recommended from the current facts.')
+
+  if person_answering == 'attorney':
+    drq_fields.append({
+      'label': 'Custom document requests', 'field': 'custom_document_requests',
+      'datatype': 'area', 'required': False,
+      'default': custom_discovery_text(other_drq),
+      'help': 'Enter the complete wording of each additional document request. Separate requests with a blank line. Leave blank to remove previously entered custom requests.',
+    })
 
   loaded_discovery = True        
 ---

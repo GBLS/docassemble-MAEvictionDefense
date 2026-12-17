@@ -15,7 +15,7 @@ code: |
 code: |
   reconsider('instructions', 'cover_letter', 'answer', 'discovery','safe_filename')
   downloads = [instructions,cover_letter,answer,discovery]
-  include_late_motion = case.status == 'late' or (defined('include_late_answer_motion') and include_late_answer_motion)
+  include_late_motion = (case.status == 'late' and not (person_answering == 'attorney' and attorney_workflow == 'fast')) or (defined('include_late_answer_motion') and include_late_answer_motion)
       
   if include_late_motion:
     reconsider('late_answer')
@@ -41,7 +41,7 @@ code: |
 ---
 code: |
   download_titles_temp = ['Answer','Discovery']
-  include_late_motion = case.status == 'late' or (defined('include_late_answer_motion') and include_late_answer_motion)
+  include_late_motion = (case.status == 'late' and not (person_answering == 'attorney' and attorney_workflow == 'fast')) or (defined('include_late_answer_motion') and include_late_answer_motion)
   
   num_downloads = 2
   if include_late_motion:

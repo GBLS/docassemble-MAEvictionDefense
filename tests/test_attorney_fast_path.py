@@ -18,6 +18,7 @@ from docassemble.MAEvictionDefense.attorney import (
     checkbox_none_selected,
     discovery_checked_value,
     optional_rent_amount,
+    custom_discovery_text,
 )
 
 
@@ -483,7 +484,8 @@ def test_refreshing_real_discovery_rules_preserves_reviewed_choices_and_custom_r
 
     scope = {
         "ints": Requests(), "drq": Requests(), "DiscoveryRequest": object,
-        "other_ints": SimpleNamespace(), "other_drq": SimpleNamespace(),
+        "other_ints": SimpleNamespace(elements=[]), "other_drq": SimpleNamespace(elements=[]),
+        "custom_discovery_text": custom_discovery_text,
         "load_from_csv": load_csv, "discovery_checked_value": discovery_checked_value,
         "person_answering": "attorney", "attorney_workflow": "fast", "word": lambda s: s,
         "bad_conditions": SimpleNamespace(have_conditions=True),
@@ -505,11 +507,15 @@ def test_refreshing_real_discovery_rules_preserves_reviewed_choices_and_custom_r
     scope["ints"][optional].checked = True
     scope["interrogatory_questions"] = True
     scope["other_ints"].there_are_any = True
+    scope["other_ints"].elements = [SimpleNamespace(content="Saved custom interrogatory")]
     scope["bad_conditions"].have_conditions = False
     exec(code, scope)
     assert scope["ints"][selected].checked is False
     assert scope["ints"][optional].checked is True
     assert scope["other_ints"].there_are_any is True
+    assert scope["other_ints"].elements[0].content == "Saved custom interrogatory"
+    custom = next(f for f in scope["ints_fields"] if f.get("field") == "custom_interrogatories")
+    assert custom["default"] == "Saved custom interrogatory"
     # Document requests have not been reviewed, so those defaults track facts.
     assert scope["drq"]["bad_conditions_photos"].recommended is False
     assert scope["drq"]["bad_conditions_photos"].checked is False

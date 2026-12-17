@@ -2487,11 +2487,16 @@ fields:
   code: ints_fields
 validation code: |
   # Uniform Summary Process Rule 7(b) caps interrogatories at 30.
-  if ints.count_checked() > 30:
+  submitted_custom_interrogatories = custom_discovery_requests(showifdef('custom_interrogatories')) if person_answering == 'attorney' else [item.content for item in other_ints.elements]
+  submitted_interrogatory_count = ints.count_checked() + len(submitted_custom_interrogatories)
+  if submitted_interrogatory_count > 30:
     validation_error(
-      "You selected " + str(ints.count_checked()) + " questions, but you can only ask "
-      "your landlord 30. Please remove " + str(ints.count_checked() - 30) + "."
+      "You selected " + str(submitted_interrogatory_count) + " questions, including custom questions, but you can only ask "
+      "your landlord 30. Please remove " + str(submitted_interrogatory_count - 30) + "."
     )
+  if person_answering == 'attorney':
+    save_custom_discovery(other_ints, submitted_custom_interrogatories)
+  undefine('downloads', 'downloads_pdf', 'downloads_docx', 'downloads_concat', 'downloads_zip')
 continue button field: interrogatory_questions  
 ---
 id: discovery
@@ -2545,6 +2550,10 @@ help: |
   Document requests can be unreadable for non-lawyers. The important thing
   to review is the topic of the request.
 continue button field: drq_questions
+validation code: |
+  if person_answering == 'attorney':
+    save_custom_discovery(other_drq, custom_discovery_requests(showifdef('custom_document_requests')))
+  undefine('downloads', 'downloads_pdf', 'downloads_docx', 'downloads_concat', 'downloads_zip')
 ---
 template: compel_discovery_email
 subject: |

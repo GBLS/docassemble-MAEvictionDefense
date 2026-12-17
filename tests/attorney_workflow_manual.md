@@ -217,3 +217,18 @@ details about the missing notice. Revisit a saved worksheet with a receipt date,
 select no notice, and save: the old date should clear. Switching back to a received
 notice should restore the required date. Include nonpayment plus no notice when
 checking that shared defense calculations do not ask for the missing date.
+
+## Automatic late motions and custom discovery (#386/#392)
+
+Save a worksheet with an event after Christmas or a holiday weekend. A motion
+should be included automatically only after the shared Answer deadline, through
+the event date. Move the event into the future and confirm the automatic motion
+and its download title disappear. With no event assigned, confirm no date is
+requested; the optional motion checkbox can still include a motion explicitly.
+
+On each discovery screen, enter custom requests separated by blank lines. Verify
+their exact wording and continuous numbering in the appropriate PDF/DOCX section.
+Reopen discovery, edit or clear the text, and regenerate. Confirm removed requests
+disappear and worksheet changes preserve the remaining requests. Select enough
+standard plus custom interrogatories to exceed 30: submission must stop without
+discarding the previously saved requests. Document requests have no such cap.
