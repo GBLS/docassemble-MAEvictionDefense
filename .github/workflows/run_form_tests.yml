@@ -35,11 +35,53 @@ jobs:
           CONFIG_CONTENTS: "${{ secrets.CONFIG_CONTENTS }}"
           DOCASSEMBLECLI_VERSION: "0.0.25"
           DOCASSEMBLE_IMAGE: "ghcr.io/suffolklitlab/docassemble:latest"
-      - name: Use ALKiln to run tests
-        uses: SuffolkLITLab/ALKiln@v5
+      # Run the same ALKiln CLI directly. The composite action downloads its
+      # own just-uploaded reports by name, which intermittently fails even
+      # after every scenario passes. Reports already exist on this runner.
+      - uses: actions/setup-node@v6
         with:
-          SERVER_URL: "${{ steps.github_server.outputs.SERVER_URL }}"
+          node-version: '26.x'
+          package-manager-cache: false
+      - name: Prepare ALKiln
+        env:
+          BASE_URL: "${{ steps.github_server.outputs.SERVER_URL }}"
           DOCASSEMBLE_DEVELOPER_API_KEY: "${{ steps.github_server.outputs.DOCASSEMBLE_DEVELOPER_API_KEY }}"
-          INSTALL_METHOD: "server"
+          REPO_URL: "${{ github.server_url }}/${{ github.repository }}"
+          BRANCH_PATH: "${{ github.ref }}"
+        run: |
+          npm install -g --ignore-scripts '@suffolklitlab/alkiln@^5.0.0'
+          mkdir -p alkiln-reports
+          touch alkiln-reports/debug_log.txt
+          echo "BASE_URL=$BASE_URL" >> "$GITHUB_ENV"
+          echo "DOCASSEMBLE_DEVELOPER_API_KEY=$DOCASSEMBLE_DEVELOPER_API_KEY" >> "$GITHUB_ENV"
+          echo "REPO_URL=$REPO_URL" >> "$GITHUB_ENV"
+          echo "BRANCH_PATH=$BRANCH_PATH" >> "$GITHUB_ENV"
+          echo 'DOCASSEMBLECLI_VERSION=0.0.25' >> "$GITHUB_ENV"
+          echo 'ALKILN_VERSION=^5.0.0' >> "$GITHUB_ENV"
+          echo 'MAX_SECONDS_FOR_SETUP=' >> "$GITHUB_ENV"
+          echo 'SERVER_RELOAD_TIMEOUT_SECONDS=' >> "$GITHUB_ENV"
+          echo 'ALKILN_MAX_RANDOM_TESTS_PER_SCENARIO=' >> "$GITHUB_ENV"
+          echo 'ARTIFACT_FOLDER=alkiln-reports' >> "$GITHUB_ENV"
+          echo 'DEBUG_PATH=alkiln-reports/debug_log.txt' >> "$GITHUB_ENV"
+          echo '_ORIGIN=github' >> "$GITHUB_ENV"
+          browser_path="$(command -v google-chrome-stable || command -v google-chrome || command -v chrome || command -v chromium-browser || command -v chromium || true)"
+          test -n "$browser_path"
+          echo "PUPPETEER_EXECUTABLE_PATH=$browser_path" >> "$GITHUB_ENV"
+      - name: Install interview and prepare scenarios
+        run: |
+          alkiln-artifacts --path="$ARTIFACT_FOLDER"
+          alkiln-validate
+          alkiln-generate
+          alkiln-server-install
+      - name: Run interview scenarios
+        env:
           ALKILN_TAG_EXPRESSION: "${{ inputs.tags || '' }}"
+        run: alkiln-run "$ALKILN_TAG_EXPRESSION"
+      - name: Save interview test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: alkiln-${{ github.run_id }}-${{ github.run_attempt }}
+          path: alkiln-reports/
+          if-no-files-found: warn
       - run: echo "Finished running ALKiln tests"
