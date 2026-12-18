@@ -332,9 +332,8 @@ code: |
   if url_args.get('clinic', '').lower() == 'gbls':
     ls_case_id
 
-  # Tenants with an attorney entering an appearance do not need an intake invitation.
-  # Ghostwritten cases retain the tenant's opportunity to request representation.
-  if not (person_answering == 'attorney' and representation_type == 'entering_appearance'):
+  # Both attorney modes skip legal-help eligibility and referral screens.
+  if person_answering != 'attorney':
     if in_service_area(tenant, is_elder=tenant.is_over60) and not url_args.get('clinic', '').lower() == 'gbls':
       ask_intake_questions
       if ask_intake_questions == 'reminder':

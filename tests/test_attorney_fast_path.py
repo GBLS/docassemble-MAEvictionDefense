@@ -400,15 +400,17 @@ def test_six_month_retaliation_fact_requires_an_explicit_answer_in_both_workflow
 
 
 @pytest.mark.parametrize("person,representation,clinic,in_area,expected", [
-    ("attorney", "entering_appearance", "", True, []),
-    ("attorney", "entering_appearance", "", False, []),
-    ("attorney", "ghostwriting", "", True, ["ask_intake_questions"]),
+    *[("attorney", representation, clinic, in_area, [])
+      for representation in ("entering_appearance", "ghostwriting")
+      for clinic in ("", "gbls") for in_area in (True, False)],
     ("tenant", None, "", True, ["ask_intake_questions"]),
     ("advocate", None, "", True, ["ask_intake_questions"]),
     ("tenant", None, "", False, ["out_of_service_area"]),
-    ("attorney", "ghostwriting", "gbls", True, ["out_of_service_area"]),
+    ("advocate", None, "", False, ["out_of_service_area"]),
+    ("tenant", None, "gbls", True, ["out_of_service_area"]),
+    ("advocate", None, "gbls", True, ["out_of_service_area"]),
 ])
-def test_intake_invitation_respects_representation(person, representation, clinic, in_area, expected):
+def test_legal_help_screens_are_skipped_for_all_attorneys(person, representation, clinic, in_area, expected):
     parent = next(b for b in blocks("eviction.yml") if b.get("id") == "parent_interview_flow")
     tree = ast.parse(parent["code"])
     branch = next(n for n in tree.body if isinstance(n, ast.If) and any(
@@ -425,9 +427,14 @@ def test_intake_invitation_respects_representation(person, representation, clini
             return node
 
     branch = ast.fix_missing_locations(VisitQuestions().visit(branch))
+    def check_service_area(*args, **kwargs):
+        assert person != "attorney", "Attorney routing must not evaluate legal-help eligibility"
+        return in_area
+
     scope = {
-        "person_answering": person, "tenant": SimpleNamespace(is_over60=False),
-        "url_args": {"clinic": clinic}, "in_service_area": lambda *a, **k: in_area,
+        "person_answering": person,
+        "tenant": SimpleNamespace() if person == "attorney" else SimpleNamespace(is_over60=False),
+        "url_args": {"clinic": clinic}, "in_service_area": check_service_area,
         "ask_intake_questions": "skip", "record": visits.append,
     }
     if representation is not None:

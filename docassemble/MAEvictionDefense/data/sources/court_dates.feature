@@ -341,13 +341,15 @@ Scenario Outline: Attorney completes the no-fault worksheet with <representation
   When I tap to continue
   Then the question id should be "signature"
   When I set the var "signature_choice" to "paper"
+  When I tap to continue
+  Then the question id should be "method of service"
+  # Attorney paths must reach downloads without answering legal-help intake.
   Then I get to the question id "download screen" with this data:
     | var | value | trigger |
     | service_recipient | <recipient> |  |
     | service_performed_by | <delivered_by> |  |
     | method_of_service | delivered in-hand |  |
     | service_date | today |  |
-    | ask_intake_questions | skip |  |
   And I wait 1 second
   Then I download "Eviction_Forms.zip"
 
